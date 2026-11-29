@@ -622,9 +622,13 @@ function RecordsTable({ records, systems, limit, language = "en", scrollable = f
     <>
     {centralDonations.length > 0 && (
       <div className={`public-table-wrap${scrollable ? " public-table-wrap--scrollable" : ""}`}>
-        <table className="public-table">
+        <table className="public-table public-table--donations">
           <thead>
-            <tr><th>{language === "ur" ? "عطیہ دہندہ" : "Donor"}</th><th>{language === "ur" ? "رقم" : "Amount"}</th></tr>
+            <tr>
+              <th scope="col">{language === "ur" ? "عطیہ دہندہ" : "Donor"}</th>
+              <th scope="col">{language === "ur" ? "رقم" : "Amount"}</th>
+              <th scope="col">{language === "ur" ? "تاریخ" : "Date"}</th>
+            </tr>
           </thead>
           <tbody>
             {centralDonations.map((record) => {
@@ -634,6 +638,7 @@ function RecordsTable({ records, systems, limit, language = "en", scrollable = f
                 <tr key={record.id}>
                   <td><strong className={`public-record-person public-record-person--${donorStatus}`}>{record.person}</strong></td>
                   <td className="record-amount">Rs. {Number(record.amount).toLocaleString()}</td>
+                  <td>{record.date ? <time dateTime={record.date} dir="ltr">{record.date}</time> : "—"}</td>
                 </tr>
               );
             })}
