@@ -1,3 +1,4 @@
+import FundDonationReports from "./FundDonationReports";
 import FundSlips from "./FundSlips";
 import ProjectBudget from "./ProjectBudget";
 import { readPublicRoute, writePublicRoute } from "./publicRoutes";
@@ -1366,7 +1367,13 @@ function PublicDashboard({ siteSettings }) {
                   {isCentralFund(selectedSystem) || isMosqueAccountId(selectedSystem) ? (
                     <>
                       <MoneyCards totals={selectedTotals} language={language} />
-                      {isCentralFund(selectedSystem) && <><FundSlips language={language} />{projectLedger}</>}
+                      {isCentralFund(selectedSystem) && (
+                        <>
+                          <FundDonationReports language={language} records={selectedAllRecords.filter(isPersonalDonorRecord)} />
+                          <FundSlips language={language} />
+                          {projectLedger}
+                        </>
+                      )}
                     </>
                   ) : !isWelfareChild(selectedSystem) ? (
                     <div className="welfare-central-fund-note">
