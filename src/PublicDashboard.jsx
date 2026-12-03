@@ -1560,6 +1560,10 @@ function PublicDashboard({ siteSettings }) {
           <button onClick={() => scrollTo("village-map")}>{ur ? "گاؤں کا نقشہ" : "Village Map"}</button>
           <button onClick={() => scrollTo("projects")}>{ur ? "منصوبے" : "Projects"}</button>
           <button className="nav-records-button" onClick={() => { setMenuOpen(false); setShowPublicRecords(true); }}>{ur ? "عطیات کا ریکارڈ" : "Donation Records"}</button>
+          <button onClick={() => window.location.assign("/?view=benefits#benefit-network")}>{ur ? "سنگراں بینیفٹ نیٹ ورک" : "Sangraan Benefit Network"}</button>
+          <button onClick={() => window.location.assign("/?view=benefits#benefit-partners")}>{ur ? "پارٹنر ادارے" : "Partner Institutions"}</button>
+          <button onClick={() => window.location.assign("/?view=benefits#benefit-apply")}>{ur ? "پارٹنر بنیں" : "Become a Partner"}</button>
+          <button onClick={() => window.location.assign("/?view=benefits#benefit-verify")}>{ur ? "ڈونر کارڈ کی تصدیق" : "Donor Card Verification"}</button>
           <button className="nav-donate-button" onClick={() => { setMenuOpen(false); setShowDonationDetails(true); }}>{ur ? "عطیہ دیں" : "Donate Now"}</button>
           <button className="nav-membership-button" onClick={openMembership}>{ur ? "مفت ممبرشپ" : "Free Membership"}</button>
           <button onClick={() => scrollTo("about")}>{ur ? "تعارف" : "About"}</button>

@@ -1,0 +1,28 @@
+.benefit-network{color:#18372b;background:#fff;padding:clamp(.8rem,3vw,2rem);border-radius:16px;overflow-wrap:anywhere}
+.benefit-network h2,.benefit-network h3,.benefit-network h4{margin:0 0 .65rem}
+.benefit-intro{background:#12392b;color:#fff;padding:clamp(1rem,4vw,2.5rem);border-radius:14px;margin-bottom:1rem}
+.benefit-intro h2{font-size:clamp(1.65rem,5vw,3rem);margin:.35rem 0}
+.benefit-intro strong{color:#d2e99e}
+.benefit-nav{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0}
+.benefit-network button,.benefit-network .benefit-nav a{padding:.48rem .8rem;border:1px solid #8da79a;border-radius:7px;background:#f5faf5;color:#193629;font:inherit;cursor:pointer}
+.benefit-network button[aria-pressed=true],.benefit-form button[type=submit]{background:#22553d;color:white}
+.benefit-form,.benefit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:.85rem;margin:1rem 0;align-items:start}
+.benefit-form label{display:grid;gap:.4rem;font-weight:600}
+.benefit-form :is(input,select,textarea){width:100%;min-width:0;padding:.6rem;border:1px solid #8da79a;border-radius:6px;color:#18372b;background:white;font:inherit}
+.benefit-form input[type=checkbox]{width:1.25rem;height:1.25rem}
+.benefit-grid article,.benefit-result{background:#f1f7f1;border:1px solid #d6e5d8;padding:1rem;border-radius:10px}
+.benefit-records{display:grid;margin:1rem 0;gap:.4rem;max-height:28rem;overflow:auto}
+.benefit-records>div{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;border-bottom:1px solid #dae6dc;padding:.6rem}
+.benefit-records>div>div{flex:1 1 12rem}
+.benefit-records small{display:block}
+.benefit-donor-card{max-width:440px;border:2px solid #24583f;border-radius:14px;padding:1rem;margin:1rem 0;background:#f2f8ee}
+.benefit-card-logo{width:48px;height:48px;object-fit:contain}
+@media print{
+  body:has(.benefit-print) *{visibility:hidden!important}
+  body:has(.benefit-print) .benefit-donor-card,body:has(.benefit-print) .benefit-donor-card *{visibility:visible!important}
+  body:has(.benefit-print) .benefit-donor-card{position:absolute;inset:0 auto auto 0;width:360px;margin:0}
+}
+.benefit-public-page{max-width:1150px;margin:auto;padding:clamp(.7rem,3vw,2rem);min-height:100vh;background:#f3f8f2}
+.benefit-public-page>a{display:inline-block;color:#22553d;margin:0 0 1rem}
+.benefit-connection{padding:.75rem 1rem;margin:1rem 0;background:#f7f6e9;border:1px solid #e1dbac;border-radius:8px}
+.benefit-connection p{margin:.2rem 0}
