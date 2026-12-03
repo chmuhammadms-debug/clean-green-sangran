@@ -1,6 +1,7 @@
 import { Component, useEffect, useState } from "react";
 import App from "./App";
 import PublicDashboard from "./PublicDashboard";
+import BenefitNetwork from "./BenefitNetwork";
 import { fetchSiteSettings, saveSiteSettings } from "./dataService";
 import { DEFAULT_SITE_SETTINGS } from "./siteSettings";
 import { supabase } from "./supabase";
@@ -183,7 +184,7 @@ function LaunchGate({ onAdminLogin }) {
 }
 
 function Root() {
-  const [adminMode, setAdminMode] = useState(() => window.location.hash === "#admin" || window.location.hash.startsWith("#benefit-card="));
+  const [adminMode, setAdminMode] = useState(() => window.location.hash === "#admin");
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
   const [publicPreviewMode, setPublicPreviewMode] = useState(false);
   const [siteSettings, setSiteSettings] = useState(DEFAULT_SITE_SETTINGS);
@@ -230,6 +231,10 @@ function Root() {
 
   if (!adminMode && PUBLIC_LAUNCH_GATE && !publicPreviewMode) {
     return <LaunchGate onAdminLogin={openAdmin} />;
+  }
+
+  if (!adminMode && /^#benefit-(network|partners|apply|verify|card=)/.test(window.location.hash)) {
+    return <main className="benefit-public-page"><a href="/">← Clean &amp; Green Sangraan</a><BenefitNetwork publicPage /></main>;
   }
 
   if (!adminMode) {

@@ -80,11 +80,11 @@ function DonorCard({ card, level }) {
   </div>;
 }
 
-export default function BenefitNetwork() {
+export default function BenefitNetwork({ publicPage = false }) {
   const initialToken = new URLSearchParams(window.location.hash.slice(1)).get("benefit-card");
   const [data, setData] = useState(null);
-  const [panel, setPanel] = useState(initialToken ? "preview" : "partners");
-  const [tab, setTab] = useState(initialToken ? previewTabs[3] : previewTabs[0]);
+  const [panel, setPanel] = useState(publicPage || initialToken ? "preview" : "partners");
+  const [tab, setTab] = useState(initialToken ? previewTabs[3] : ({ "#benefit-partners": previewTabs[1], "#benefit-apply": previewTabs[2], "#benefit-verify": previewTabs[3] })[window.location.hash] || previewTabs[0]);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -96,8 +96,9 @@ export default function BenefitNetwork() {
   const [logos, setLogos] = useState({});
 
   async function load() {
-    const results = await Promise.all(Object.entries(tables).map(async ([name, table]) => {
-      const result = await supabase.from(table).select("*").order("id");
+    const results = await Promise.all(Object.entries(tables).filter(([name]) => !publicPage || ["categories", "partners", "offers"].includes(name)).map(async ([name, table]) => {
+      const columns = publicPage && name === "partners" ? "id,name,category_id,city,address,phone,whatsapp,maps_url,logo_path,status" : "*";
+      const result = await supabase.from(table).select(columns).order("id");
       if (result.error) throw result.error;
       return [name, result.data];
     }));
@@ -117,23 +118,23 @@ export default function BenefitNetwork() {
     if (key === "verification_token" && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(match)) {
       setNotice("Enter a valid membership ID or scan a card."); return;
     }
-    const result = await supabase.from(tables.memberships).select("*").eq(key, key === "membership_id" ? match.toUpperCase() : match.toLowerCase()).maybeSingle();
+    const result = await supabase.rpc("verify_benefit_card", { card_code: key === "membership_id" ? match.toUpperCase() : match.toLowerCase() }).maybeSingle();
     if (result.error) setNotice(result.error.message);
-    else if (!result.data) setNotice("No matching card.");
+    else if (!result.data) setNotice(key === "membership_id" && publicPage ? "Sign in as an approved partner or scan the QR code." : "No matching card.");
     else { setNotice(""); setVerification(result.data); }
   }
 
   useEffect(() => {
     load().catch((error) => setNotice(error.message));
     if (initialToken) verify(initialToken);
-  }, [initialToken]);
+  }, [initialToken, publicPage]);
 
   if (!data) return <p role="status">{notice || "Loading Sangraan Benefit Network…"}</p>;
 
   const groups = data.categories.filter((item) => item.parent_id === null);
   const categories = data.categories.filter((item) => item.parent_id !== null);
-  const options = { groups, categories, partners: data.partners, levels: data.levels };
-  const levelName = (record) => data.levels.find((level) => level.id === record.level_id)?.name;
+  const options = { groups, categories, partners: data.partners, levels: data.levels || [] };
+  const levelName = (record) => (data.levels || []).find((level) => level.id === record.level_id)?.name;
   const visiblePartners = data.partners.filter((item) => {
     const child = categories.find((entry) => entry.id === item.category_id);
     return item.status === "verified" && (!city || item.city === city)
@@ -183,10 +184,10 @@ export default function BenefitNetwork() {
       <h2>Sangraan Benefit Network</h2><p>A Community of Care, Support &amp; Special Benefits</p>
       <strong>Your Contribution, Your Community, Your Benefits.</strong>
     </header>
-    <nav className="benefit-nav" aria-label="Benefit Network administration">
+    {!publicPage && <nav className="benefit-nav" aria-label="Benefit Network administration">
       <button type="button" aria-pressed={panel === "preview"} onClick={() => changePanel("preview")}>Private website preview</button>
       {Object.entries(names).map(([value, label]) => <button key={value} type="button" aria-pressed={panel === value} onClick={() => changePanel(value)}>{label}</button>)}
-    </nav>
+    </nav>}
     <p role="status">{notice}</p>
     {panel === "preview" ? <>
       <nav className="benefit-nav" aria-label="Preview pages">{previewTabs.map((name) =>
@@ -226,13 +227,32 @@ export default function BenefitNetwork() {
           )}
         </article>)}</div>
       </>}
-      {tab === previewTabs[2] && <><h3>Become a Partner</h3><NetworkForm columns={fields.applications.filter(([name]) => name !== "status")} options={options} onSave={(values) => save("applications", values)} busy={busy} button="Submit Application" /></>}
+      {tab === previewTabs[2] && <><h3>Become a Partner</h3><NetworkForm columns={fields.applications.filter(([name]) => name !== "status")} options={options} onSave={async (values) => {
+          if (!publicPage) return save("applications", values);
+          setBusy(true);
+          try {
+            const { error } = await supabase.rpc("submit_benefit_application", { form: values });
+            setNotice(error ? error.message : "Application received.");
+          } finally { setBusy(false); }
+        }} busy={busy} button="Submit Application" /></>}
       {tab === previewTabs[3] && <>
         <h3>Donor Card Verification</h3>
         <form className="benefit-form" onSubmit={(event) => { event.preventDefault(); verify(new FormData(event.currentTarget).get("code")); }}>
           <label>Membership ID<input name="code" placeholder="SG-000001" required /></label><button type="submit">Verify</button>
         </form>
-        {verification && <article className="benefit-result"><strong>{verification.donor_name}</strong><p>{verification.membership_id} · {statusOf(verification)}</p><p>Valid until {verification.valid_until}</p>{levelName(verification) && <p>{levelName(verification)}</p>}</article>}
+        {publicPage && <details><summary>Approved partner sign-in</summary>
+          <form className="benefit-form" onSubmit={async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const { error } = await supabase.auth.signInWithPassword({ email: form.get("email"), password: form.get("password") });
+            setNotice(error ? "Could not sign in. Check your email and password." : "Signed in. Enter the membership ID to verify it.");
+          }}>
+            <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+            <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+            <button type="submit">Sign in</button>
+          </form>
+        </details>}
+        {verification && <article className="benefit-result"><strong>{verification.donor_name}</strong><p>{verification.membership_id} · {verification.status}</p><p>Valid until {verification.valid_until}</p>{verification.level && <p>{verification.level}</p>}</article>}
       </>}
     </> : <>
       <h3>{names[panel]}</h3>
