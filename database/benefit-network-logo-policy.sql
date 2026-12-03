@@ -1,1 +1,0 @@
-alter policy benefit_verified_partner_logos on storage.objects using (bucket_id = 'benefit-partner-logos' and exists (select 1 from public.benefit_partners p where p.logo_path = storage.objects.name and p.status = 'verified'));
