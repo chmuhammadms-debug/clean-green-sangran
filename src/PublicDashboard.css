@@ -2090,3 +2090,32 @@ body.gallery-open { overflow: hidden; }
   font: inherit;
   cursor: pointer;
 }
+
+/* Desktop media stays sharp and vertical footage keeps its full frame. */
+@media (min-width: 901px) {
+  .hero .hero-slide {
+    transform: none;
+    transition: opacity .45s ease;
+  }
+
+  .hero .hero-content::before {
+    background: rgba(5, 29, 19, .68);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .hero .project-status-ticker__item,
+  .hero .button-ghost {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .hero-slide--video {
+    background: linear-gradient(110deg, #092c1d, #061d15 66%, #102f21);
+  }
+
+  .hero-slide__video {
+    object-fit: contain;
+    object-position: 64% center;
+  }
+}
