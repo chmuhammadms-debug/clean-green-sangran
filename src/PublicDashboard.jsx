@@ -215,6 +215,16 @@ const heroSlides = [
   },
 ];
 
+const sangranVideoSlide = {
+  id: "sangran-video",
+  image: "/videos/clean-green-sangran.webp",
+  video: "/videos/clean-green-sangran.mp4",
+  eyebrow: "Village Video",
+  title: "Scenes from Sangran",
+  eyebrowUr: "گاؤں کی ویڈیو",
+  titleUr: "سنگراں کی جھلکیاں",
+};
+
 function shuffledSlides(slides) {
   const shuffled = [...slides];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
@@ -874,7 +884,8 @@ function PublicDashboard({ siteSettings }) {
           copyUr: slide.copyUr || fallback.copyUr,
         };
       });
-    return shuffledSlides(configured.length ? configured : heroSlides);
+    const photos = shuffledSlides(configured.length ? configured : heroSlides);
+    return [...photos.slice(0, 2), sangranVideoSlide, ...photos.slice(2)];
   }, [siteSettings]);
   const dynamicTicker = settings.tickerText.split("|").map((text) => ({ language: "ur", text: text.trim() })).filter((item) => item.text);
   const themeStyle = {
@@ -890,6 +901,12 @@ function PublicDashboard({ siteSettings }) {
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
   const [slideIndex, setSlideIndex] = useState(0);
+  const activeSlide = slides[slideIndex] || slides[0];
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function advanceSlide() {
+    setSlideIndex((current) => (current + 1) % slides.length);
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedSystemId, setSelectedSystemIdState] = useState(() => readPublicRoute().project);
   const [recordType, setRecordType] = useState("all");
@@ -987,11 +1004,12 @@ function PublicDashboard({ siteSettings }) {
   }, [slides]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    if (showIntro || reducedMotion) return;
+    const timer = window.setTimeout(() => {
       setSlideIndex((current) => (current + 1) % slides.length);
-    }, 5200);
-    return () => window.clearInterval(timer);
-  }, [slides.length]);
+    }, activeSlide.video ? 70000 : 5000);
+    return () => window.clearTimeout(timer);
+  }, [activeSlide, slides.length, showIntro, reducedMotion]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -1551,14 +1569,38 @@ function PublicDashboard({ siteSettings }) {
       </header>
 
       <section className="hero" id="home">
-        {slides.map((slide, index) => (
-          <div className={`hero-slide ${index === slideIndex ? "hero-slide--active" : ""}`} key={slide.id} style={{ backgroundImage: `url(${slide.image})` }}><img className="hero-slide__fit" src={slide.image} alt={(ur ? slide.titleUr : slide.title) || "Clean & Green Sangran"} /></div>
+        {slides.map((slide) => (
+          <div
+            className={`hero-slide ${slide.video ? "hero-slide--video" : ""} ${slide.id === activeSlide.id ? "hero-slide--active" : ""}`}
+            key={slide.id}
+            style={slide.video ? undefined : { backgroundImage: `url(${slide.image})` }}
+          >
+            {slide.video ? (
+              slide.id === activeSlide.id && !showIntro && (
+                <video
+                  className="hero-slide__video"
+                  src={slide.video}
+                  poster={slide.image}
+                  autoPlay={!reducedMotion}
+                  controls={reducedMotion}
+                  muted
+                  playsInline
+                  preload="none"
+                  aria-label={ur ? slide.titleUr : slide.title}
+                  onEnded={advanceSlide}
+                  onError={advanceSlide}
+                />
+              )
+            ) : (
+              <img className="hero-slide__fit" src={slide.image} alt={ur ? slide.titleUr : slide.title} />
+            )}
+          </div>
         ))}
         <div className="hero-shade" />
         <div className={`hero-content ${ur ? "hero-content--urdu" : ""}`}>
-          <span className="hero-eyebrow">{ur ? slides[slideIndex].eyebrowUr : slides[slideIndex].eyebrow}</span>
-          <h1 dir={ur ? "rtl" : "ltr"}>{ur ? slides[slideIndex].titleUr : slides[slideIndex].title}</h1>
-          <p dir={ur ? "rtl" : "ltr"}>{ur ? slides[slideIndex].copyUr : slides[slideIndex].copy}</p>
+          <span className="hero-eyebrow">{ur ? activeSlide.eyebrowUr : activeSlide.eyebrow}</span>
+          <h1 dir={ur ? "rtl" : "ltr"}>{ur ? activeSlide.titleUr : activeSlide.title}</h1>
+          {activeSlide.copy && <p dir={ur ? "rtl" : "ltr"}>{ur ? activeSlide.copyUr : activeSlide.copy}</p>}
           <div className="hero-actions"><button className="button-primary" onClick={() => setShowDonationDetails(true)}>{ur ? "عطیہ دیں" : "Donate Now"} <span>→</span></button><button className="button-ghost" onClick={() => setShowPublicRecords(true)}>{ur ? "عطیات کا ریکارڈ" : "Donation Records"}</button></div>
         </div>
         <aside className="project-status-ticker" aria-label="Project status">
