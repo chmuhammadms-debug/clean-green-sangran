@@ -6,11 +6,13 @@ export function readPublicRoute(location = window.location) {
   }
   if (location.hash === "#/directory") return { project: "service-directory", records: false };
   if (location.hash === "#/records") return { project: null, records: true };
-  return { project: location.hash ? null : new URLSearchParams(location.search).get("project"), records: false };
+  const project = new URLSearchParams(location.search).get("project");
+  return { project: location.hash ? null : project || (location.pathname === "/central-fund" ? "central-fund" : null), records: false };
 }
 
 export function writePublicRoute({ project = null, records = false }) {
   const url = new URL(window.location.href);
+  if (url.pathname === "/central-fund") url.pathname = "/";
   url.searchParams.delete("project");
   url.searchParams.delete("event");
   url.hash = records ? "/records" : project === "service-directory" ? "/directory"
