@@ -17,10 +17,13 @@ export function mergeFundReports(changes) {
 export function useFundReports() {
   const [changes, setChanges] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const retry = () => setRetryCount((count) => count + 1);
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setLoadError(null);
       const { data, error } = await supabase
         .from("monthly_fund_reports")
         .select("report_date,image_url,image_name");
@@ -29,8 +32,12 @@ export function useFundReports() {
       else setChanges(data);
     }
     load();
-    return () => { active = false; };
-  }, []);
+    window.addEventListener("online", retry);
+    return () => {
+      active = false;
+      window.removeEventListener("online", retry);
+    };
+  }, [retryCount]);
 
   async function saveReport(date, file) {
     if (!changes) throw new Error("رپورٹوں کا ریکارڈ ابھی لوڈ نہیں ہوا۔");
@@ -52,6 +59,7 @@ export function useFundReports() {
     reports: mergeFundReports(changes ?? []),
     loaded: changes !== null,
     loadError,
+    retry,
     saveReport,
   };
 }
