@@ -24,3 +24,5 @@
 }
 .benefit-public-page{max-width:1150px;margin:auto;padding:clamp(.7rem,3vw,2rem);min-height:100vh;background:#f3f8f2}
 .benefit-public-page>a{display:inline-block;color:#22553d;margin:0 0 1rem}
+.benefit-connection{padding:.75rem 1rem;margin:1rem 0;background:#f7f6e9;border:1px solid #e1dbac;border-radius:8px}
+.benefit-connection p{margin:.2rem 0}

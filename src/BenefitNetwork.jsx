@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { supabase } from "./supabase";
 import "./BenefitNetwork.css";
+import categoryFallback from "./benefitCategoryFallback.json";
 
 const tables = {
   categories: "benefit_categories", partners: "benefit_partners", offers: "benefit_offers",
@@ -18,6 +19,13 @@ const fields = {
 };
 
 const names = { categories: "Categories", partners: "Partner institutions", offers: "Offers", applications: "Partner applications", memberships: "Donor cards", levels: "Membership levels" };
+const fallbackCategories = categoryFallback.flatMap(([name, ...entries], index) => {
+  const id = `group-${index}`;
+  return [{ id, name, parent_id: null }, ...entries.map((entry, position) => ({
+    id: `${id}-${position}`, name: entry, parent_id: id,
+  }))];
+});
+const publicFallback = { categories: fallbackCategories, partners: [], offers: [] };
 const previewTabs = ["Overview", "Partner Institutions", "Become a Partner", "Donor Card Verification"];
 const icons = ["✚", "▤", "▣", "♨", "✦", "➜", "●", "⚖", "⌂", "✿", "◆"];
 const today = () => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
@@ -82,7 +90,9 @@ function DonorCard({ card, level }) {
 
 export default function BenefitNetwork({ publicPage = false }) {
   const initialToken = new URLSearchParams(window.location.hash.slice(1)).get("benefit-card");
-  const [data, setData] = useState(null);
+  const [liveData, setData] = useState(null);
+  const [loadStatus, setLoadStatus] = useState("loading");
+  const data = liveData || (publicPage ? publicFallback : null);
   const [panel, setPanel] = useState(publicPage || initialToken ? "preview" : "partners");
   const [tab, setTab] = useState(initialToken ? previewTabs[3] : ({ "#benefit-partners": previewTabs[1], "#benefit-apply": previewTabs[2], "#benefit-verify": previewTabs[3] })[window.location.hash] || previewTabs[0]);
   const [editing, setEditing] = useState(null);
@@ -119,17 +129,38 @@ export default function BenefitNetwork({ publicPage = false }) {
       setNotice("Enter a valid membership ID or scan a card."); return;
     }
     const result = await supabase.rpc("verify_benefit_card", { card_code: key === "membership_id" ? match.toUpperCase() : match.toLowerCase() }).maybeSingle();
-    if (result.error) setNotice(result.error.message);
+    if (result.error) setNotice("The card could not be checked. Check the connection and try again.");
     else if (!result.data) setNotice(key === "membership_id" && publicPage ? "Sign in as an approved partner or scan the QR code." : "No matching card.");
     else { setNotice(""); setVerification(result.data); }
   }
 
+  async function refresh() {
+    setLoadStatus("loading");
+    try {
+      await load();
+      setLoadStatus("ready");
+    } catch {
+      setLoadStatus("failed");
+    }
+  }
+
   useEffect(() => {
-    load().catch((error) => setNotice(error.message));
+    refresh();
+    const reconnect = () => refresh();
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [publicPage]);
+
+  useEffect(() => {
     if (initialToken) verify(initialToken);
   }, [initialToken, publicPage]);
 
-  if (!data) return <p role="status">{notice || "Loading Sangraan Benefit Network…"}</p>;
+  const connectionMessage = loadStatus === "ready" ? null : <div className="benefit-connection" role="status">
+    <p>{loadStatus === "loading" ? "Loading live directory…" : "Live data could not load. Check the connection and try again. / تازہ ریکارڈ لوڈ نہیں ہوا۔ دوبارہ کوشش کریں۔"}</p>
+    {loadStatus === "failed" && <button type="button" onClick={refresh}>Retry / دوبارہ کوشش کریں</button>}
+  </div>;
+
+  if (!data) return connectionMessage;
 
   const groups = data.categories.filter((item) => item.parent_id === null);
   const categories = data.categories.filter((item) => item.parent_id !== null);
@@ -188,6 +219,7 @@ export default function BenefitNetwork({ publicPage = false }) {
       <button type="button" aria-pressed={panel === "preview"} onClick={() => changePanel("preview")}>Private website preview</button>
       {Object.entries(names).map(([value, label]) => <button key={value} type="button" aria-pressed={panel === value} onClick={() => changePanel(value)}>{label}</button>)}
     </nav>}
+    {connectionMessage}
     <p role="status">{notice}</p>
     {panel === "preview" ? <>
       <nav className="benefit-nav" aria-label="Preview pages">{previewTabs.map((name) =>
@@ -212,7 +244,7 @@ export default function BenefitNetwork({ publicPage = false }) {
           <label>City<select value={city} onChange={(event) => setCity(event.target.value)}><option value="">All cities</option>{[...new Set(data.partners.filter((item) => item.status === "verified").map((item) => item.city))].sort().map((value) => <option key={value}>{value}</option>)}</select></label>
           <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{groups.map((group) => <optgroup key={group.id} label={group.name}><option value={group.id}>All {group.name}</option>{categories.filter((item) => item.parent_id === group.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>)}</select></label>
         </div>
-        {visiblePartners.length === 0 && <p>No verified partners match these filters.</p>}
+        {liveData && visiblePartners.length === 0 && <p>No verified partners match these filters.</p>}
         <div className="benefit-grid">{visiblePartners.map((partner) => <article key={partner.id}>
           {logos[partner.logo_path] && <img src={logos[partner.logo_path]} width="64" height="64" alt="" />}
           <h4>{partner.name}</h4><strong>Verified Partner</strong>
@@ -227,14 +259,14 @@ export default function BenefitNetwork({ publicPage = false }) {
           )}
         </article>)}</div>
       </>}
-      {tab === previewTabs[2] && <><h3>Become a Partner</h3><NetworkForm columns={fields.applications.filter(([name]) => name !== "status")} options={options} onSave={async (values) => {
+      {tab === previewTabs[2] && <><h3>Become a Partner</h3>{publicPage && !liveData ? <p>The form will be available when the live connection returns.</p> : <NetworkForm columns={fields.applications.filter(([name]) => name !== "status")} options={options} onSave={async (values) => {
           if (!publicPage) return save("applications", values);
           setBusy(true);
           try {
             const { error } = await supabase.rpc("submit_benefit_application", { form: values });
-            setNotice(error ? error.message : "Application received.");
+            setNotice(error ? (error.message.includes("Failed to fetch") ? "The application could not be sent. Check the connection and try again." : error.message) : "Application received.");
           } finally { setBusy(false); }
-        }} busy={busy} button="Submit Application" /></>}
+        }} busy={busy} button="Submit Application" />}</>}
       {tab === previewTabs[3] && <>
         <h3>Donor Card Verification</h3>
         <form className="benefit-form" onSubmit={(event) => { event.preventDefault(); verify(new FormData(event.currentTarget).get("code")); }}>
