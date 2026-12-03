@@ -8,7 +8,6 @@ import "./App.css";
 import CentralTools from "./CentralTools";
 import ProjectManager from "./ProjectManager";
 import WebsiteSettings from "./WebsiteSettings";
-import BenefitNetwork from "./BenefitNetwork";
 import FundReportsAdmin from "./FundReportsAdmin";
 import ProjectIcon, {
   ensureSingleBloodBankSystem,
@@ -343,9 +342,9 @@ class OptionalProjectPanelBoundary extends Component {
   }
 }
 
-function AdminCategory({ id, title, description, initialOpen, children }) {
+function AdminCategory({ id, title, description, children }) {
   return (
-    <details id={id} className="admin-category" open={initialOpen}>
+    <details id={id} className="admin-category">
       <summary>
         <span><strong>{title}</strong><small>{description}</small></span>
         <span className="admin-category__indicator" aria-hidden="true">＋</span>
@@ -2652,9 +2651,6 @@ function App({ siteSettings, onSaveSiteSettings, savingSiteSettings, onAuthentic
             </AdminCategory>
             <AdminCategory id="admin-membership" title="ممبرشپ" description="درخواستیں، منظوری اور ممبران کا ریکارڈ">
               <MembershipAdmin />
-            </AdminCategory>
-            <AdminCategory id="admin-benefit-network" initialOpen={window.location.hash.startsWith("#benefit-card=") || undefined} title="سنگراں بینیفٹ نیٹ ورک" description="نجی پری ویو، پارٹنرشپس، رعایتیں اور ڈونر کارڈز">
-              <BenefitNetwork />
             </AdminCategory>
             <AdminCategory id="admin-project-settings" title="منصوبوں کی ترتیب اور تخمینے" description="منصوبے کی تفصیل، ذیلی کام اور بجٹ">
 
