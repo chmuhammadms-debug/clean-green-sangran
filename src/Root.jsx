@@ -183,7 +183,7 @@ function LaunchGate({ onAdminLogin }) {
 }
 
 function Root() {
-  const [adminMode, setAdminMode] = useState(() => window.location.hash === "#admin");
+  const [adminMode, setAdminMode] = useState(() => window.location.hash === "#admin" || window.location.hash.startsWith("#benefit-card="));
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
   const [publicPreviewMode, setPublicPreviewMode] = useState(false);
   const [siteSettings, setSiteSettings] = useState(DEFAULT_SITE_SETTINGS);
