@@ -212,30 +212,35 @@ export default function BenefitNetwork({ publicPage = false }) {
 
   return <section className="benefit-network" aria-label="Sangraan Benefit Network">
     <header className="benefit-intro"><span>سنگراں بینیفٹ نیٹ ورک</span>
-      <h2>Sangraan Benefit Network</h2><p>A Community of Care, Support &amp; Special Benefits</p>
-      <strong>Your Contribution, Your Community, Your Benefits.</strong>
+      <h2>Sangraan Benefit Network</h2>
+      <p>Local partner discounts and services for regular donors of Clean &amp; Green Sangraan.</p>
     </header>
     {!publicPage && <nav className="benefit-nav" aria-label="Benefit Network administration">
       <button type="button" aria-pressed={panel === "preview"} onClick={() => changePanel("preview")}>Private website preview</button>
       {Object.entries(names).map(([value, label]) => <button key={value} type="button" aria-pressed={panel === value} onClick={() => changePanel(value)}>{label}</button>)}
     </nav>}
     {connectionMessage}
-    <p role="status">{notice}</p>
+    <p className="benefit-status" role="status">{notice}</p>
     {panel === "preview" ? <>
       <nav className="benefit-nav" aria-label="Preview pages">{previewTabs.map((name) =>
         <button key={name} type="button" aria-pressed={tab === name} onClick={() => { setNotice(""); setTab(name); }}>{name}</button>
       )}</nav>
       {tab === previewTabs[0] && <>
-        <h3>A Special Privilege Program for Regular Donors</h3>
-        <p>Clean &amp; Green Sangraan is introducing a special benefit program to recognize and appreciate its regular donors and supporters.</p>
-        <p>Through this initiative, we aim to establish partnerships with hospitals, educational institutions, medical laboratories, pharmacies, hotels, restaurants, businesses and various service providers.</p>
-        <p>Our partner institutions will offer exclusive discounts, reduced fees and special benefits to eligible and verified donors of Clean &amp; Green Sangraan.</p>
-        <p>Every eligible donor will receive a unique Sangraan Donor Benefit Card with a QR Code or Barcode for membership verification.</p>
-        <p>Our vision is to create a strong community network where donors receive recognition and benefits, partner institutions gain community support, and society moves towards collective welfare and development.</p>
-        <div className="benefit-grid">{groups.map((group, index) => <article key={group.id}>
-          <button type="button" onClick={() => { setCategory(String(group.id)); setTab(previewTabs[1]); }}><span aria-hidden="true">{icons[index]}</span> {group.name}</button>
-          <p>{categories.filter((item) => item.parent_id === group.id).length} subcategories</p>
-        </article>)}</div>
+        <div className="benefit-overview">
+          <h3>Benefits for regular donors</h3>
+          <p>Verified donors can use their Sangraan Donor Benefit Card to access discounts and reduced fees at participating institutions. Partners can verify eligibility using the membership ID or card QR code.</p>
+        </div>
+        <h3>Explore partner categories</h3>
+        <div className="benefit-grid benefit-categories">{groups.map((group, index) => <button
+          key={group.id} type="button" className="benefit-category"
+          onClick={() => { setCategory(String(group.id)); setTab(previewTabs[1]); }}
+        >
+          <span className="benefit-category-icon" aria-hidden="true">{icons[index]}</span>
+          <span><strong>{group.name}</strong>
+            <small>{categories.filter((item) => item.parent_id === group.id).length} subcategories</small>
+          </span>
+          <span aria-hidden="true" className="benefit-category-arrow">→</span>
+        </button>)}</div>
       </>}
       {tab === previewTabs[1] && <>
         <h3>Partner Institutions</h3>
