@@ -2090,3 +2090,28 @@ body.gallery-open { overflow: hidden; }
   font: inherit;
   cursor: pointer;
 }
+
+.project-card--benefits {
+  display: block;
+  text-decoration: none;
+}
+
+.project-card--benefits .project-card__shade {
+  background: linear-gradient(0deg, #09281cf5, #12392b12 85%);
+}
+
+.project-card--benefits .project-card__content {
+  transform: none;
+}
+
+.project-card--benefits .project-card__benefit-link {
+  display: inline-block;
+  font-size: .85rem;
+  letter-spacing: normal;
+  color: #e4f4be;
+}
+
+.project-card--benefits:focus-visible {
+  outline: 3px solid #267651;
+  outline-offset: 3px;
+}
