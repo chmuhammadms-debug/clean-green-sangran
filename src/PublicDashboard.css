@@ -2094,10 +2094,12 @@ body.gallery-open { overflow: hidden; }
 .project-card--benefits {
   display: block;
   text-decoration: none;
+  background: #12382b url('./assets/projects/mosque/village-view.webp') center / cover;
+  border-color: #54856b;
 }
 
 .project-card--benefits .project-card__shade {
-  background: linear-gradient(0deg, #09281cf5, #12392b12 85%);
+  background: linear-gradient(0deg, #09271e 7%, #103a2be8 40%, #103a2b25 100%);
 }
 
 .project-card--benefits .project-card__content {
@@ -2105,10 +2107,16 @@ body.gallery-open { overflow: hidden; }
 }
 
 .project-card--benefits .project-card__benefit-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: .9rem;
+  border-radius: 999px;
   font-size: .85rem;
+  font-weight: 700;
   letter-spacing: normal;
-  color: #e4f4be;
+  color: #133528;
+  background: #e3efb7;
 }
 
 .project-card--benefits:focus-visible {

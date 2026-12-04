@@ -1642,7 +1642,6 @@ function PublicDashboard({ siteSettings }) {
           <div className="section-heading reveal"><div><span className="section-kicker">{ur ? "ہمارے عوامی منصوبے" : "WHAT WE CARE FOR"}</span><h2>{ur ? "ہمارے مشترکہ مستقبل کے منصوبے" : <>Projects that shape<br />our shared future.</>}</h2></div><p>{ur ? "مالی ریکارڈ دیکھنے کے لیے کسی منصوبے کو منتخب کریں۔" : "Select any project to explore its public record."}</p></div>
           <div className="project-grid">
             <a className="project-card project-card--benefits reveal is-visible" href="/?view=benefits#benefit-network">
-              <img src={cemeteryCommunityTeamImage} alt="" loading="lazy" />
               <div className="project-card__shade" />
               <div className="project-card__content">
                 <h3>{ur ? "سنگراں بینیفٹ نیٹ ورک" : "Sangraan Benefit Network"}</h3>
