@@ -1080,6 +1080,7 @@ function PublicDashboard({ siteSettings }) {
       <RecordsTable records={filteredRecords} donorStatusRecords={selectedAllRecords} systems={systems} language={language} scrollable />
     </div>
   );
+  const publicDirectoryCount = (settings.serviceDirectoryEntries || []).filter((entry) => entry.enabled !== false).length;
   const recentRecords = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
   const filteredRecentRecords = recentRecords.filter((record) =>
     String(record.person || "").toLowerCase().includes(publicRecordsSearch.trim().toLowerCase())
@@ -1121,7 +1122,7 @@ function PublicDashboard({ siteSettings }) {
   const systemName = (system) => {
     const profile = profileFor(system);
     return ur
-      ? (profile.nameUr || system.nameUr || projectUrdu[system.id]?.name || system.name)
+      ? (profile.nameUr || system.nameUr || projectUrdu[system.id]?.name || (isDemographyProject(system) ? "سنگراں مردم شماری" : system.name))
       : (profile.nameEn || system.name);
   };
   const systemDescription = (system) => {
@@ -1161,6 +1162,7 @@ function PublicDashboard({ siteSettings }) {
   const imageFor = (system) => {
     const ownImage = profileFor(system).coverImage || system.coverImage;
     if (ownImage) return ownImage;
+    if (isDemographyProject(system)) return mosqueVillageImage;
     const parent = systems.find((candidate) => candidate.id === workParentId(system, projectProfiles));
     const source = parent || system;
     return profileFor(source).coverImage
@@ -1675,7 +1677,7 @@ function PublicDashboard({ siteSettings }) {
                     <h3>{systemName(system)}</h3>
                     <p>{systemDescription(system)}</p>
                     {isServiceDirectory(system) ? (
-                      <div><b>{ur ? "دستیاب رابطے" : "Available Contacts"}</b><strong>{(settings.serviceDirectoryEntries || []).filter((entry) => entry.enabled !== false).length}</strong></div>
+                      <div><b>{ur ? "دستیاب رابطے" : "Available Contacts"}</b><strong>{publicDirectoryCount || (ur ? "دستیاب نہیں" : "Unavailable")}</strong></div>
                     ) : isDemographyProject(system) ? (
                       <div><b>{ur ? "نظام" : "System"}</b><strong>{ur ? "مردم شماری" : "Population Census"}</strong></div>
                     ) : !isBloodBankProject(system) && isMosqueAccountId(system) ? (
