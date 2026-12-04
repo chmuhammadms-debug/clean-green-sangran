@@ -15,13 +15,18 @@ export function createSiteReadFetch(supabaseUrl, fetcher = globalThis.fetch.bind
       return fetcher(input, init);
     }
 
+    const selectedFields = url.searchParams.get("select")?.split(",").map((field) => field.trim()) || [];
+    const includesMedia = selectedFields.some((field) =>
+      ["receipt_url", "donor_photo_url", "image_url", "*"].includes(field)
+    );
+    const timeoutMs = includesMedia ? 25000 : 12000;
     const callerSignal = init.signal || input.signal;
     for (const attempt of [0, 1]) {
       if (callerSignal?.aborted) throw callerSignal.reason || new DOMException("Aborted", "AbortError");
       const controller = new AbortController();
       const abort = () => controller.abort(callerSignal.reason);
       callerSignal?.addEventListener("abort", abort, { once: true });
-      const timeout = setTimeout(() => controller.abort(), 7000);
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
         const response = await fetcher(input, { ...init, signal: controller.signal });

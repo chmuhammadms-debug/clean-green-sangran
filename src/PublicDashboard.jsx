@@ -8,7 +8,7 @@ import { receiptAttachments } from "./receiptAttachments";
 import { useVisitorAnalytics } from "./visitorAnalytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./PublicDashboard.css";
-import { fetchPublicDatabaseData } from "./dataService";
+import { fetchPublicDatabaseData, loadPublicTransactionMedia } from "./dataService";
 import { supabase } from "./supabase";
 import { mergeSiteSettings } from "./siteSettings";
 import ProjectIcon, {
@@ -978,23 +978,36 @@ function PublicDashboard({ siteSettings }) {
 
   useEffect(() => {
     let active = true;
+    let request;
     const loadPublicData = async () => {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
       try {
         const data = await fetchPublicDatabaseData();
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         if (data.systems.length) setSystems(ensurePublicSystems(data.systems));
         setTransactions(withoutLegacyTransactions(data.transactions));
+        await loadPublicTransactionMedia((items) => {
+          const media = new Map(items);
+          setTransactions((current) => current.map((record) =>
+            media.has(record.databaseId) ? { ...record, ...media.get(record.databaseId) } : record
+          ));
+        }, controller.signal);
       } catch (error) {
-        console.error("Public database load failed", error);
+        if (!controller.signal.aborted) console.error("Public database load failed", error);
       }
     };
     loadPublicData();
+    window.addEventListener("online", loadPublicData);
     const channel = supabase.channel("public-dashboard-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "transactions" }, loadPublicData)
       .on("postgres_changes", { event: "*", schema: "public", table: "projects" }, loadPublicData)
       .subscribe();
     return () => {
       active = false;
+      request?.abort();
+      window.removeEventListener("online", loadPublicData);
       supabase.removeChannel(channel);
     };
   }, []);
