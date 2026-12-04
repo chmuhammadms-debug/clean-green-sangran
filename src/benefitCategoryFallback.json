@@ -1,0 +1,120 @@
+[
+  [
+    "Health & Medical",
+    "Hospitals & Healthcare Centers",
+    "Doctors & Specialist Clinics",
+    "Dental Clinics",
+    "Eye Hospitals & Clinics",
+    "Maternity & Child Healthcare Centers",
+    "Physiotherapy Centers",
+    "Medical Laboratories",
+    "Diagnostic Centers",
+    "Ultrasound, X-Ray, CT Scan & MRI Centers",
+    "Medical Stores & Pharmacies",
+    "Surgical Stores",
+    "Optical Shops"
+  ],
+  [
+    "Education",
+    "Schools",
+    "Colleges",
+    "Universities",
+    "Private Educational Institutions",
+    "Academies & Tuition Centers",
+    "Computer Institutes",
+    "IT Training Centers",
+    "English Language Centers",
+    "Technical & Vocational Institutes",
+    "Professional Training Institutes",
+    "Religious Madaris",
+    "Quran Academies"
+  ],
+  [
+    "Business & Shopping",
+    "Grocery Stores & Supermarkets",
+    "Garments & Clothing Stores",
+    "Shoes & Footwear Shops",
+    "Cosmetics Shops",
+    "Furniture Stores",
+    "Electronics & Home Appliances",
+    "Hardware & Building Materials",
+    "Mobile & Accessories Shops",
+    "General Retail Stores"
+  ],
+  [
+    "Hotels & Food Services",
+    "Hotels",
+    "Restaurants",
+    "Fast Food Restaurants",
+    "Bakeries",
+    "Sweets & Confectionery Shops",
+    "Catering Services",
+    "Event Food Services"
+  ],
+  [
+    "Wedding & Event Services",
+    "Marriage Halls",
+    "Marriage Marquees",
+    "Banquet Halls",
+    "Event Management Companies",
+    "Photography & Videography",
+    "Wedding Decoration Services",
+    "Flower Decoration Services"
+  ],
+  [
+    "Transport & Travel",
+    "Travel Agencies",
+    "Rent a Car Services",
+    "Taxi Services",
+    "Bus & Transport Services",
+    "Transportation Companies"
+  ],
+  [
+    "Fitness & Sports",
+    "Gyms & Fitness Clubs",
+    "Sports Clubs",
+    "Swimming Pools",
+    "Martial Arts Academies",
+    "Sports Shops"
+  ],
+  [
+    "Legal & Professional Services",
+    "Lawyers & Legal Advisors",
+    "Accountants",
+    "Tax Consultants",
+    "Architects",
+    "Engineers",
+    "Property Consultants",
+    "Professional Consultants"
+  ],
+  [
+    "Home & Construction Services",
+    "Electricians",
+    "Plumbers",
+    "Carpenters",
+    "Painters",
+    "Masons & Contractors",
+    "Solar System Providers",
+    "AC & Refrigerator Repair Services",
+    "Construction Material Providers"
+  ],
+  [
+    "Beauty & Personal Care",
+    "Beauty Parlours",
+    "Hair Salons",
+    "Barbershops",
+    "Skin Care Clinics",
+    "Spa & Wellness Centers"
+  ],
+  [
+    "Other Services",
+    "Banks & Financial Institutions",
+    "Insurance Companies",
+    "Mobile & Telecommunication Services",
+    "Printing & Photocopy Centers",
+    "Veterinary Clinics & Animal Doctors",
+    "Pet Shops",
+    "Agricultural Seeds & Fertilizer Centers",
+    "Agricultural Equipment & Services"
+  ]
+]
