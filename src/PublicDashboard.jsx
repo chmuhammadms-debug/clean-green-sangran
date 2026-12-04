@@ -215,16 +215,6 @@ const heroSlides = [
   },
 ];
 
-const sangranVideoSlide = {
-  id: "sangran-video",
-  image: "/videos/clean-green-sangran.webp",
-  video: "/videos/clean-green-sangran.mp4",
-  eyebrow: "Village Video",
-  title: "Scenes from Sangran",
-  eyebrowUr: "گاؤں کی ویڈیو",
-  titleUr: "سنگراں کی جھلکیاں",
-};
-
 function shuffledSlides(slides) {
   const shuffled = [...slides];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
@@ -884,8 +874,7 @@ function PublicDashboard({ siteSettings }) {
           copyUr: slide.copyUr || fallback.copyUr,
         };
       });
-    const photos = shuffledSlides(configured.length ? configured : heroSlides);
-    return [...photos.slice(0, 2), sangranVideoSlide, ...photos.slice(2)];
+    return shuffledSlides(configured.length ? configured : heroSlides);
   }, [siteSettings]);
   const dynamicTicker = settings.tickerText.split("|").map((text) => ({ language: "ur", text: text.trim() })).filter((item) => item.text);
   const themeStyle = {
