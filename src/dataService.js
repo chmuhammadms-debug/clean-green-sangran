@@ -78,7 +78,7 @@ export async function fetchPublicDatabaseData() {
   const [{ data: projects, error: projectError }, { data: records, error: recordError }] = await Promise.all([
     supabase.from("projects").select("id, slug, name, description, icon").eq("is_active", true).order("created_at"),
     supabase.from("transactions")
-      .select("id, app_id, project_id, transaction_type, donor_name, amount, payment_method, purpose, transaction_date, receipt_name, receipt_url, donor_photo_url")
+      .select("id, app_id, project_id, transaction_type, donor_name, amount, payment_method, purpose, transaction_date, receipt_name")
       .eq("is_public", true)
       .eq("payment_status", "verified")
       .order("transaction_date", { ascending: false }),
@@ -100,10 +100,51 @@ export async function fetchPublicDatabaseData() {
       method: record.payment_method,
       details: record.purpose || "",
       slipName: record.receipt_name || "",
-      slipData: decodeStoredMedia(record.receipt_url),
-      donorPhoto: decodeStoredMedia(record.donor_photo_url),
+      databaseId: record.id,
     })).filter((record) => record.systemId),
   };
+}
+
+export async function loadPublicTransactionMedia(onMedia, signal) {
+  const { data, error } = await supabase.from("transactions")
+    .select("id")
+    .eq("is_public", true)
+    .eq("payment_status", "verified")
+    .or("receipt_url.not.is.null,donor_photo_url.not.is.null")
+    .abortSignal(signal);
+  if (error) throw error;
+
+  const fetchMedia = (ids) => supabase.from("transactions")
+    .select("id, receipt_url, donor_photo_url")
+    .in("id", ids)
+    .eq("is_public", true)
+    .eq("payment_status", "verified")
+    .abortSignal(signal);
+  const applyMedia = (media) => {
+    if (signal.aborted) return;
+    onMedia(media.map((record) => [record.id, {
+      slipData: decodeStoredMedia(record.receipt_url),
+      donorPhoto: decodeStoredMedia(record.donor_photo_url),
+    }]));
+  };
+
+  const batchSize = 8;
+  for (let start = 0; start < data.length && !signal.aborted; start += batchSize) {
+    const ids = data.slice(start, start + batchSize).map(({ id }) => id);
+    const batch = await fetchMedia(ids);
+    if (!batch.error) {
+      applyMedia(batch.data);
+      continue;
+    }
+
+    // A slow legacy upload must not prevent other receipts from appearing.
+    for (const id of ids) {
+      if (signal.aborted) return;
+      const item = await fetchMedia([id]);
+      if (item.error) console.error("Public transaction media load failed", item.error);
+      else applyMedia(item.data);
+    }
+  }
 }
 
 export async function deleteDatabaseTransaction(recordId) {
