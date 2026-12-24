@@ -361,40 +361,6 @@ function totalsFor(records) {
   return { income, expenses, balance: income - expenses };
 }
 
-// Public, verified monthly sums only. Never pass summary rows to donor or admin tools.
-const savedSums = [["2026-12","central-fund","income",42760.15],
-  ["2026-11","central-fund","income",263280.06],
-  ["2026-11","welfare-sports","expense",11000],
-  ["2026-11","work-cemetery-janazgah-repair","expense",732050],
-  ["2026-11","work-cemetery-worker-salary","expense",30000],
-  ["2026-10","central-fund","income",306260.92],
-  ["2026-10","welfare","expense",46000],
-  ["2026-10","work-cemetery-janazgah-repair","expense",170000],
-  ["2026-10","work-cemetery-worker-salary","expense",25000],
-  ["2026-09","central-fund","income",520251.58],
-  ["2026-09","welfare","expense",199000],
-  ["2026-09","welfare-infrastructure","expense",85500],
-  ["2026-09","work-cemetery-1792627265140","expense",418000],
-  ["2026-08","central-fund","income",1133786.12],
-  ["2026-08","work-cemetery-1792627265140","expense",192000],
-  ["2026-07","central-fund","income",417765.05]].map(([month,systemId,type,amount])=>({month,systemId,type,amount}));
-const savedTotals = totalsFor(savedSums);
-function SavedFundSummary({ur, compact=false}) {
-  const money = n => n.toLocaleString("en-US",{maximumFractionDigits:2});
-  return <aside dir={ur?"rtl":"ltr"} style={{background:"#eff9f3",color:"#134b39",margin:"16px auto",padding:"16px",borderRadius:14,maxWidth:960,lineHeight:1.7}}>
-    <strong>{ur?"مرکزی فنڈ • 7 دسمبر 2026 تک کا عوامی حساب":"Central Fund • Public records through 7 December 2026"}</strong>
-    <div>{ur?"محفوظ ریکارڈ دکھایا جا رہا ہے۔ براہِ راست رابطہ بحال ہونے پر تازہ تفصیل یہاں نظر آئے گی۔":"Showing a saved summary. Live details will return when the connection is restored."}</div>
-    {compact ? <a style={{color:"#07573c",fontWeight:700}} href="/central-fund">{ur?"ماہانہ تفصیل دیکھیں":"View monthly totals"}</a> :
-    <table style={{width:"100%",fontSize:"clamp(12px,3.3vw,16px)",textAlign:"start",marginTop:12}}>
-      <thead><tr>{(ur?["مہینہ","عطیات (روپے)","اخراجات (روپے)"]:["Month","Donations (Rs.)","Expenses (Rs.)"]).map(h=><th style={{textAlign:"start"}} key={h}>{h}</th>)}</tr></thead>
-      <tbody>{[...new Set(savedSums.map(r=>r.month))].map(month=>{
-        const t=totalsFor(savedSums.filter(r=>r.month===month));
-        return <tr key={month}><td>{new Date(month+"-01T12:00:00Z").toLocaleDateString(ur?"ur-PK":"en-GB",{month:"short",year:"numeric",timeZone:"UTC"})}</td><td><bdi>{money(t.income)}</bdi></td><td><bdi>{money(t.expenses)}</bdi></td></tr>;
-      })}</tbody>
-    </table>}
-  </aside>;
-}
-
 function LogoMark({ compact = false }) {
   return (
     <span className={`brand-mark brand-mark--image ${compact ? "brand-mark--compact" : ""}`} aria-hidden="true">
@@ -480,7 +446,7 @@ function MoneyCards({ totals, light = false, language = "en" }) {
   return (
     <div className={`money-grid ${light ? "money-grid--light" : ""}`}>
       {cards.map(([label, amount, icon]) => (
-        <article className="money-card reveal is-visible" key={label}>
+        <article className="money-card reveal" key={label}>
           <div className="money-card__top"><span>{label}</span><b>{icon}</b></div>
           <strong>Rs. {amount.toLocaleString()}</strong>
           <small>{language === "ur" ? "تصدیق شدہ عوامی ریکارڈ" : "Verified community record"}</small>
@@ -917,8 +883,7 @@ function PublicDashboard({ siteSettings }) {
     "--cream": settings.colors.cream, "--ink": settings.colors.ink,
   };
   const [systems, setSystems] = useState(() => ensurePublicSystems(loadArray("sangrahnSystems", fallbackSystems)));
-  const [transactions, setTransactions] = useState(fallbackTransactions);
-  const [savedOnly,setSavedOnly] = useState(true);
+  const [transactions, setTransactions] = useState(() => withoutLegacyTransactions(loadArray("sangrahnTransactions", fallbackTransactions)));
   const [showIntro, setShowIntro] = useState(() => {
     const route = readPublicRoute();
     return !route.project && !route.records && !window.location.hash &&
@@ -1012,7 +977,6 @@ function PublicDashboard({ siteSettings }) {
         if (!active || controller.signal.aborted) return;
         if (data.systems.length) setSystems(ensurePublicSystems(data.systems));
         setTransactions(withoutLegacyTransactions(data.transactions));
-        setSavedOnly(false);
         await loadPublicTransactionMedia((items) => {
           const media = new Map(items);
           setTransactions((current) => current.map((record) =>
@@ -1024,8 +988,6 @@ function PublicDashboard({ siteSettings }) {
       }
     };
     loadPublicData();
-    const refreshFunds = () => { if (!document.hidden) loadPublicData(); };
-    document.addEventListener("visibilitychange", refreshFunds);
     window.addEventListener("online", loadPublicData);
     const channel = supabase.channel("public-dashboard-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "transactions" }, loadPublicData)
@@ -1034,7 +996,6 @@ function PublicDashboard({ siteSettings }) {
     return () => {
       active = false;
       request?.abort();
-      document.removeEventListener("visibilitychange", refreshFunds);
       window.removeEventListener("online", loadPublicData);
       supabase.removeChannel(channel);
     };
@@ -1061,7 +1022,7 @@ function PublicDashboard({ siteSettings }) {
     return () => observer.disconnect();
   }, [selectedSystemId]);
 
-  const totals = useMemo(() => savedOnly ? savedTotals : totalsFor(centralFundRecords(transactions)), [transactions,savedOnly]);
+  const totals = useMemo(() => totalsFor(centralFundRecords(transactions)), [transactions]);
   const selectedSystem = systems.find((system) => system.id === selectedSystemId);
   useVisitorAnalytics(showMembership ? "membership" : showPublicRecords ? "records" : showDonationDetails ? "donation" : selectedEventId ? "event" : selectedSystemId ? "project" : "home");
   const projectProfiles = settings.projectProfilesByProject || {};
@@ -1086,8 +1047,7 @@ function PublicDashboard({ siteSettings }) {
     : isMosqueAccountId(selectedSystemId)
       ? selectedProjectRecords
       : projectExpenseRecords(selectedProjectRecords);
-  const savedProjectTotals = id => totalsFor(savedSums.filter(r=>r.systemId===id || (id==="cemetery" && r.systemId.startsWith("work-cemetery-")) || (id==="welfare" && r.systemId.startsWith("welfare-"))));
-  const selectedTotals = savedOnly ? (isCentralFund(selectedSystemId) ? savedTotals : savedProjectTotals(selectedSystemId)) : totalsFor(selectedAllRecords);
+  const selectedTotals = totalsFor(selectedAllRecords);
   const ledgerFilterOptions = isCentralFund(selectedSystemId) || isMosqueAccountId(selectedSystemId)
     ? [["all", ur ? "تمام ریکارڈ" : "All Records"], ["income", ur ? "عطیات" : "Donations"], ["expense", ur ? "اخراجات" : "Expenses"]]
     : [["expense", ur ? "اخراجات" : "Expenses"]];
@@ -1429,8 +1389,7 @@ function PublicDashboard({ siteSettings }) {
                   {isCentralFund(selectedSystem) || isMosqueAccountId(selectedSystem) ? (
                     <>
                       <MoneyCards totals={selectedTotals} language={language} />
-                      {isCentralFund(selectedSystem) && savedOnly && <SavedFundSummary ur={ur} />}
-                      {isCentralFund(selectedSystem) && !savedOnly && (
+                      {isCentralFund(selectedSystem) && (
                         <>
                           <FundDonationReports language={language} records={selectedAllRecords.filter(isPersonalDonorRecord)} />
                           <FundSlips language={language} />
@@ -1681,7 +1640,6 @@ function PublicDashboard({ siteSettings }) {
       <main>
         <section className="projects-section content-section" id="projects">
           <div className="section-heading reveal"><div><span className="section-kicker">{ur ? "ہمارے عوامی منصوبے" : "WHAT WE CARE FOR"}</span><h2>{ur ? "ہمارے مشترکہ مستقبل کے منصوبے" : <>Projects that shape<br />our shared future.</>}</h2></div><p>{ur ? "مالی ریکارڈ دیکھنے کے لیے کسی منصوبے کو منتخب کریں۔" : "Select any project to explore its public record."}</p></div>
-          {savedOnly && <SavedFundSummary ur={ur} compact />}
           <div className="project-grid">
             <a className="project-card project-card--benefits reveal is-visible" href="/?view=benefits#benefit-network">
               <div className="project-card__shade" />
@@ -1692,7 +1650,7 @@ function PublicDashboard({ siteSettings }) {
               </div>
             </a>
             {topLevelSystems(systems).map((system, index) => {
-              const projectTotals = savedOnly ? savedProjectTotals(system.id) : totalsFor(publicRecordsFor(system));
+              const projectTotals = totalsFor(publicRecordsFor(system));
               return (
                 <article
                   className={`project-card reveal is-visible ${isBloodBankProject(system) ? "project-card--blood" : ""} ${isDemographyProject(system) ? "project-card--census" : ""}`}
@@ -1745,7 +1703,7 @@ function PublicDashboard({ siteSettings }) {
 
         <section className="impact-section" id="transparency">
           <div className="content-section">
-            <div className="section-heading section-heading--light reveal"><div><span className="section-kicker">{savedOnly ? "PUBLIC SUMMARY • 7 DEC 2026" : "LIVE FINANCIAL IMPACT"}</span><h2>Every rupee, visible.</h2></div><p>{savedOnly ? "Saved public totals through 7 December 2026." : "Updated directly from verified community records."}</p></div>
+            <div className="section-heading section-heading--light reveal"><div><span className="section-kicker">LIVE FINANCIAL IMPACT</span><h2>Every rupee, visible.</h2></div><p>Updated directly from verified community records.</p></div>
             <MoneyCards totals={totals} light language={language} />
             {topDonor && (
               <div className="top-donors-month reveal is-visible" dir={ur ? "rtl" : "ltr"}>
